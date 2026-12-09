@@ -57,12 +57,25 @@ input,textarea,select{width:100%;padding:12px;border:1px solid var(--line);borde
 const SUPABASE_URL='https://tygqouzanagkkkdrqesj.supabase.co';
 const SUPABASE_KEY='sb_publishable_kPTEN-2vxXs1u2csEKRIwg_ii7swjG1';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const names=['Понедельник','Вторник','Среда','Четверг','Пятница'],short=['ПН','ВТ','СР','ЧТ','ПТ'];
-let selected=0, lessons=[], homework=[], admin=false, editingId=null;
+const names=['Понедельник','Вторник','Среда','Четверг','Пятница'];
+const short=['ПН','ВТ','СР','ЧТ','ПТ'];
+const today=new Date();
+const monday=new Date(today);
+monday.setDate(today.getDate()-((today.getDay()+6)%7));
+const dates=names.map((_,i)=>{
+ const d=new Date(monday);
+ d.setDate(monday.getDate()+i);
+ return d.getDate();
+});
+let selected=(today.getDay()+6)%7;
+if(selected>4) selected=0;
+let lessons=[], homework=[], admin=false, editingId=null;
 const $=id=>document.getElementById(id);
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function setStatus(s){$('status').textContent=s}
-function renderDays(){$('days').innerHTML=short.map((d,i)=>`<button class="day ${i===selected?'active':''}" onclick="selectDay(${i})">${d}<b>${i+9}</b></button>`).join('')}
+function renderDays(){
+ $('days').innerHTML=short.map((d,i)=>`<button class="day ${i===selected?'active':''}" onclick="selectDay(${i})">${d}<b>${dates[i]}</b></button>`).join('');
+}
 function renderSchedule(){
  renderDays();$('dayTitle').textContent=names[selected];
  const rows=lessons.filter(x=>x.day===names[selected]).sort((a,b)=>(a.start_time||'').localeCompare(b.start_time||''));
