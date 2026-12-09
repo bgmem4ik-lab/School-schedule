@@ -94,7 +94,9 @@ monday.setDate(today.getDate()-((today.getDay()+6)%7));
 const dates=names.map((_,i)=>{const d=new Date(monday);d.setDate(monday.getDate()+i);return d.getDate()});
 let selected=(today.getDay()+6)%7;if(selected>4)selected=0;
 let lessons=[],homework=[],admin=false,editingId=null;
-let hwSelected=(today.getDay()+6)%7;if(hwSelected>4)hwSelected=0;
+let hwSelected=today.getDay();
+if(hwSelected===0||hwSelected===6)hwSelected=0;
+else if(hwSelected===5)hwSelected=4;
 const $=id=>document.getElementById(id);
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function setStatus(s){$('status').textContent=s}
