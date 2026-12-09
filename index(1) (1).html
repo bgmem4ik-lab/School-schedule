@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101522">
+<title>Расписание — 9 класс</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#101522;--panel:#1a2333;--panel2:#222e42;--muted:#9aa8bd;--text:#f4f7fc;--accent:#6c9cff;--line:#2b3950}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1b2b48 0,#101522 48%);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;padding:env(safe-area-inset-top) 16px calc(88px + env(safe-area-inset-bottom))}
+main{max-width:620px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;padding:22px 2px 12px}.brand{font-weight:800;letter-spacing:.3px}.grade{font-size:12px;color:#c9d8f5;background:#263b60;padding:7px 11px;border-radius:20px}
+h1{font-size:30px;margin:12px 0 3px;letter-spacing:-.7px}.sub{color:var(--muted);font-size:14px;margin-bottom:20px}
+.days{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:18px}.day{border:1px solid var(--line);background:#192437;color:var(--muted);border-radius:15px;padding:10px 2px;text-align:center;cursor:pointer}.day b{display:block;color:inherit;font-size:17px;margin-top:3px}.day.active{background:var(--accent);border-color:var(--accent);color:white;box-shadow:0 7px 20px #477ee744}
+.sectionhead{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 12px}.sectionhead h2{font-size:18px;margin:0}.count{font-size:12px;color:#c8d7f0;background:#26364e;padding:6px 9px;border-radius:20px}
+.lesson{display:flex;gap:12px;align-items:center;background:linear-gradient(135deg,#202c40,#192437);border:1px solid var(--line);border-radius:17px;padding:13px;margin:9px 0}.num{width:37px;height:37px;display:grid;place-items:center;background:#315da4;border-radius:12px;font-weight:800;flex:none}.info{min-width:0;flex:1}.subject{font-weight:700;overflow-wrap:anywhere}.meta{font-size:12px;color:var(--muted);margin-top:4px}.actions{display:flex;gap:5px}.small{border:0;background:#2b3b54;color:#dce8fa;border-radius:9px;padding:8px;cursor:pointer}
+.empty{padding:25px;text-align:center;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:16px}
+.primary{border:0;border-radius:13px;padding:12px 15px;background:var(--accent);color:white;font-weight:700;cursor:pointer}.secondary{border:1px solid var(--line);border-radius:13px;padding:12px 15px;background:#26364e;color:white;font-weight:700;cursor:pointer}
+.tabs{position:fixed;bottom:0;left:0;right:0;padding:10px 18px calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:12px;background:#111a29ed;backdrop-filter:blur(16px);border-top:1px solid var(--line)}.tab{flex:1;max-width:190px;background:transparent;border:0;color:var(--muted);padding:8px;border-radius:12px;font-size:13px}.tab.active{color:white;background:#263b60}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px;margin-top:12px}.muted{color:var(--muted);font-size:13px}
+input,textarea,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:11px;background:#111a29;color:var(--text);font:inherit;margin:5px 0 12px}label{font-size:13px;color:var(--muted)}.formrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hidden{display:none!important}.homework{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}.homework:last-child{border:0}.status{font-size:12px;color:#b9c9e2;margin:8px 0 14px}.danger{background:#60333b}.adminOnly{display:none}.isAdmin .adminOnly{display:block}.adminInline{display:none;gap:8px;flex-wrap:wrap}.isAdmin .adminInline{display:flex}
+dialog{max-height:88vh;overflow:auto}dialog::backdrop{background:#0009}.hint{font-size:12px;color:var(--muted);line-height:1.5;margin:0 0 12px}.dialogButtons{display:flex;gap:8px;flex-wrap:wrap}.dialogButtons button{flex:1}
+</style>
+</head>
+<body>
+<main id="app">
+ <div class="top"><div class="brand">◈ РАСПИСАНИЕ</div><div class="grade">9 класс</div></div>
+ <div id="status" class="status">Подключаем общую базу…</div>
+ <section id="scheduleView">
+  <h1>Расписание</h1><div class="sub">Общее расписание 9 класса</div>
+  <div class="days" id="days"></div>
+  <div class="sectionhead"><h2 id="dayTitle">Понедельник</h2><span class="count" id="lessonCount">0 уроков</span></div>
+  <div id="lessons"></div>
+  <div class="adminInline" style="margin-top:12px">
+   <button class="primary" style="flex:1" onclick="openLesson()">＋ Добавить урок</button>
+   <button class="secondary" style="flex:1" onclick="openWeekDialog()">▦ Заполнить всю неделю</button>
+  </div>
+ </section>
+ <section id="homeworkView" class="hidden">
+  <h1>Домашние задания</h1><div class="sub">Общие задания для 9 класса</div>
+  <div class="panel adminOnly"><label>Предмет</label><input id="hwSubject" placeholder="Например, биология"><label>Задание</label><textarea id="hwText" rows="3" placeholder="Что задали?"></textarea><label>Срок сдачи</label><input id="hwDue" type="date"><button class="primary" onclick="addHomework()">Добавить задание</button></div>
+  <div class="sectionhead"><h2>Задания</h2></div><div class="panel" id="homeworkList"></div>
+ </section>
+ <section id="settingsView" class="hidden">
+  <h1>Настройки</h1><div class="sub">Доступ администратора</div>
+  <div class="panel" id="authPanel"><b>Вход администратора</b><p class="muted">Ученики могут просматривать данные без входа. Войди, чтобы редактировать расписание.</p><label>Почта</label><input id="loginEmail" type="email" autocomplete="username" placeholder="Твоя почта"><label>Пароль</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Пароль"><button class="primary" onclick="login()">Войти</button></div>
+  <div class="panel hidden" id="adminPanel"><b>Ты вошёл как администратор</b><p class="muted" id="adminEmail"></p><button class="small danger" onclick="logout()">Выйти</button></div>
+  <div class="panel"><b>Общие данные</b><p class="muted">Расписание и домашние задания загружаются из общей базы Supabase.</p><button class="small" onclick="loadAll()">Обновить данные</button></div>
+ </section>
+</main>
+<nav class="tabs"><button class="tab active" onclick="showTab('schedule',this)">▦ Расписание</button><button class="tab" onclick="showTab('homework',this)">▤ Домашка</button><button class="tab" onclick="showTab('settings',this)">⚙ Настройки</button></nav>
+<dialog id="lessonDialog" style="width:min(92%,480px);border:1px solid #35445c;border-radius:18px;background:#1a2333;color:#f4f7fc;padding:20px">
+ <h2 id="dialogTitle" style="margin-top:0">Новый урок</h2>
+ <label>День недели</label><select id="lessonDay"><option value="Понедельник">Понедельник</option><option value="Вторник">Вторник</option><option value="Среда">Среда</option><option value="Четверг">Четверг</option><option value="Пятница">Пятница</option></select>
+ <label>Предмет</label><input id="subjectInput" required placeholder="Математика">
+ <div class="formrow"><div><label>Начало</label><input id="startInput" type="time" value="08:30"></div><div><label>Конец</label><input id="endInput" type="time" value="09:15"></div></div>
+ <label>Кабинет</label><input id="roomInput" placeholder="Например, 12">
+ <div class="dialogButtons"><button class="primary" type="button" onclick="saveLesson()">Сохранить</button><button class="small" type="button" onclick="lessonDialog.close()">Отмена</button></div>
+</dialog>
+<dialog id="weekDialog" style="width:min(94%,560px);border:1px solid #35445c;border-radius:18px;background:#1a2333;color:#f4f7fc;padding:20px">
+ <h2 style="margin-top:0">Заполнить всю неделю</h2>
+ <p class="hint">Вставь уроки построчно в формате: <b>День;Предмет;Начало;Конец;Кабинет</b>. Один урок — одна строка. Пример ниже можно заменить своим расписанием.</p>
+ <textarea id="weekText" rows="12" spellcheck="false">Понедельник;Математика;08:30;09:15;12
+Понедельник;Русский язык;09:25;10:10;15
+Вторник;История;08:30;09:15;21</textarea>
+ <p class="hint">Важно: новые строки добавятся к уже существующим урокам. Старое расписание не удаляется. Чтобы не было дублей, используй кнопку только для тех уроков, которых ещё нет.</p>
+ <div class="dialogButtons"><button class="primary" onclick="saveWeek()">Сохранить всю неделю</button><button class="small" onclick="weekDialog.close()">Отмена</button></div>
+</dialog>
+<script>
+const SUPABASE_URL='https://tygqouzanagkkkdrqesj.supabase.co';
+const SUPABASE_KEY='sb_publishable_kPTEN-2vxXs1u2csEKRIwg_ii7swjG1';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const names=['Понедельник','Вторник','Среда','Четверг','Пятница'];
+const short=['ПН','ВТ','СР','ЧТ','ПТ'];
+const today=new Date();
+const monday=new Date(today);
+monday.setDate(today.getDate()-((today.getDay()+6)%7));
+const dates=names.map((_,i)=>{const d=new Date(monday);d.setDate(monday.getDate()+i);return d.getDate()});
+let selected=(today.getDay()+6)%7;if(selected>4)selected=0;
+let lessons=[],homework=[],admin=false,editingId=null;
+const $=id=>document.getElementById(id);
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function setStatus(s){$('status').textContent=s}
+function renderDays(){$('days').innerHTML=short.map((d,i)=>`<button class="day ${i===selected?'active':''}" onclick="selectDay(${i})">${d}<b>${dates[i]}</b></button>`).join('')}
+function renderSchedule(){
+ renderDays();$('dayTitle').textContent=names[selected];
+ const rows=lessons.filter(x=>x.day===names[selected]).sort((a,b)=>(a.start_time||'').localeCompare(b.start_time||''));
+ $('lessonCount').textContent=rows.length+' уроков';
+ $('lessons').innerHTML=rows.length?rows.map((l,i)=>`<article class="lesson"><div class="num">${i+1}</div><div class="info"><div class="subject">${esc(l.subject)}</div><div class="meta">${esc((l.start_time||'').slice(0,5))} – ${esc((l.end_time||'').slice(0,5))} · Кабинет ${esc(l.room||'—')}</div></div>${admin?`<div class="actions"><button class="small" onclick="openLesson('${l.id}')">✎</button><button class="small" onclick="deleteLesson('${l.id}')">×</button></div>`:''}</article>`).join(''):'<div class="empty">На этот день уроков пока нет.</div>';
+}
+function selectDay(i){selected=i;renderSchedule()}
+function showTab(tab,btn){['schedule','homework','settings'].forEach(x=>$(x+'View').classList.toggle('hidden',x!==tab));document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));btn.classList.add('active');if(tab==='homework')renderHomework()}
+function renderHomework(){$('homeworkList').innerHTML=homework.length?homework.map(h=>`<div class="homework"><div style="flex:1"><b>${esc(h.subject)}</b><div class="muted">${esc(h.task)}</div><div class="muted">${h.due_date?'Срок: '+esc(h.due_date):''}</div></div>${admin?`<button class="small" onclick="deleteHomework('${h.id}')">×</button>`:''}</div>`).join(''):'<p class="muted">Домашних заданий пока нет.</p>'}
+async function loadAll(){
+ setStatus('Загружаем общие данные…');
+ const [s,h]=await Promise.all([db.from('schedule').select('*').order('day').order('lesson_number'),db.from('homework').select('*').order('created_at',{ascending:false})]);
+ if(s.error||h.error){setStatus('Ошибка загрузки: '+(s.error?.message||h.error?.message));return}
+ lessons=s.data||[];homework=h.data||[];renderSchedule();renderHomework();setStatus('Общие данные загружены');
+}
+function openLesson(id=null){
+ if(!admin)return;editingId=id;const l=id?lessons.find(x=>String(x.id)===String(id)):null;
+ $('dialogTitle').textContent=l?'Изменить урок':'Новый урок';$('lessonDay').value=l?.day||names[selected];$('subjectInput').value=l?.subject||'';
+ $('startInput').value=(l?.start_time||'08:30').slice(0,5);$('endInput').value=(l?.end_time||'09:15').slice(0,5);$('roomInput').value=l?.room||'';$('lessonDialog').showModal();
+}
+async function saveLesson(){
+ const day=$('lessonDay').value,subject=$('subjectInput').value.trim(),start=$('startInput').value,end=$('endInput').value,room=$('roomInput').value.trim();
+ if(!subject||!start||!end){alert('Заполни предмет и время');return}if(end<=start){alert('Время окончания должно быть позже начала');return}
+ const sameDay=lessons.filter(x=>x.day===day&&String(x.id)!==String(editingId));
+ const payload={day,lesson_number:sameDay.length+1,subject,start_time:start,end_time:end,room};
+ const result=editingId?await db.from('schedule').update(payload).eq('id',editingId):await db.from('schedule').insert(payload);
+ if(result.error){alert('Не удалось сохранить: '+result.error.message);return}
+ $('lessonDialog').close();await loadAll();
+}
+function openWeekDialog(){if(!admin)return;$('weekDialog').showModal()}
+async function saveWeek(){
+ if(!admin)return;
+ const raw=$('weekText').value.trim();if(!raw){alert('Добавь хотя бы один урок');return}
+ const lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),rows=[],errors=[];
+ const allowed=names;
+ for(let i=0;i<lines.length;i++){
+  const p=lines[i].split(';').map(x=>x.trim());
+  if(p.length!==5){errors.push(`Строка ${i+1}: нужно 5 полей через точку с запятой`);continue}
+  const [day,subject,start,end,room]=p;
+  if(!allowed.includes(day)){errors.push(`Строка ${i+1}: неверный день "${day}"`);continue}
+  if(!subject||!/^([01]\d|2[0-3]):[0-5]\d$/.test(start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(end)||end<=start){errors.push(`Строка ${i+1}: проверь предмет и время`);continue}
+  rows.push({day,lesson_number:0,subject,start_time:start,end_time:end,room:room||null});
+ }
+ if(errors.length){alert(errors.slice(0,8).join('\n'));return}
+ const counts={};for(const l of lessons)counts[l.day]=(counts[l.day]||0)+1;
+ for(const r of rows){counts[r.day]=(counts[r.day]||0)+1;r.lesson_number=counts[r.day]}
+ const {error}=await db.from('schedule').insert(rows);
+ if(error){alert('Не удалось сохранить: '+error.message);return}
+ $('weekDialog').close();await loadAll();alert(`Готово! Добавлено уроков: ${rows.length}. Они сохраняются в базе и будут отображаться каждую неделю.`);
+}
+async function deleteLesson(id){if(!admin||!confirm('Удалить этот урок?'))return;const r=await db.from('schedule').delete().eq('id',id);if(r.error)alert(r.error.message);else await loadAll()}
+async function addHomework(){
+ if(!admin)return;const subject=$('hwSubject').value.trim(),task=$('hwText').value.trim(),due_date=$('hwDue').value||null;
+ if(!subject||!task){alert('Заполни предмет и задание');return}
+ const r=await db.from('homework').insert({subject,task,due_date});if(r.error){alert('Не удалось добавить: '+r.error.message);return}
+ $('hwSubject').value='';$('hwText').value='';$('hwDue').value='';await loadAll();
+}
+async function deleteHomework(id){if(!admin||!confirm('Удалить задание?'))return;const r=await db.from('homework').delete().eq('id',id);if(r.error)alert(r.error.message);else await loadAll()}
+async function login(){
+ const email=$('loginEmail').value.trim(),password=$('loginPassword').value;if(!email||!password){alert('Введи почту и пароль');return}
+ setStatus('Проверяем вход…');const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error){setStatus('Ошибка входа');alert('Не удалось войти: '+error.message);return}await checkAdmin(data.user);
+}
+async function checkAdmin(user){
+ admin=false;if(user){const r=await db.from('admins').select('user_id').eq('user_id',user.id).maybeSingle();if(r.error){setStatus('Ошибка проверки прав: '+r.error.message);return}admin=!!r.data}
+ $('app').classList.toggle('isAdmin',admin);$('authPanel').classList.toggle('hidden',admin);$('adminPanel').classList.toggle('hidden',!admin);$('adminEmail').textContent=user?.email||'';
+ setStatus(admin?'Вход выполнен: режим администратора':'Режим просмотра');renderSchedule();renderHomework();
+}
+async function logout(){await db.auth.signOut();await checkAdmin(null);setStatus('Вы вышли из аккаунта')}
+db.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>checkAdmin(session?.user||null),0)});
+const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand()}
+(async()=>{const {data}=await db.auth.getSession();await checkAdmin(data.session?.user||null);await loadAll()})();
+</script>
+</body></html>
