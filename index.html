@@ -90,7 +90,9 @@ const names=['Понедельник','Вторник','Среда','Четве�
 const short=['ПН','ВТ','СР','ЧТ','ПТ'];
 const today=new Date();
 const monday=new Date(today);
-monday.setDate(today.getDate()-((today.getDay()+6)%7));
+const day=today.getDay();
+const offset=day===0?1:day===6?2:1-day;
+monday.setDate(today.getDate()+offset);
 const dates=names.map((_,i)=>{const d=new Date(monday);d.setDate(monday.getDate()+i);return d.getDate()});
 let selected=(today.getDay()+6)%7;if(selected>4)selected=0;
 let lessons=[],homework=[],admin=false,editingId=null;
